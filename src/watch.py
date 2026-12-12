@@ -5,12 +5,13 @@ import traceback
 from pathlib import Path
 
 from src import notify
-from src.sources import bis_site, mofcom, us_commerce
+from src.sources import bis_site, mofcom, us_commerce, us_public_inspection
 
 STATE = Path(__file__).resolve().parent.parent / "state" / "seen.json"
 # (id 접두사, fetch 함수). 접두사는 각 소스가 만드는 item["id"]의 앞부분과 같아야 한다.
 SOURCES = [
     ("us", us_commerce.fetch),
+    ("us", us_public_inspection.fetch),  # 게재 예정 문서. id가 같아 정식 게재 시 중복 알림 없음
     ("bis", bis_site.fetch),
     ("cn", mofcom.fetch),
 ]
@@ -48,6 +49,7 @@ def main():
                 failed.append(prefix)
             new = sent
         added += [i["id"] for i in new]
+        seen_set.update(i["id"] for i in new)  # 같은 실행에서 다른 소스가 같은 id를 중복 알리지 않도록
 
     if not dry_run and added:
         STATE.write_text(json.dumps((added + seen)[:MAX_SEEN], indent=2) + "\n")
